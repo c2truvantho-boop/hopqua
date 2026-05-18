@@ -1,0 +1,366 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi: Hộp Quà Bí Mật</title>
+    <style>
+        :root {
+            --primary-yellow: #FFD700;
+            --bright-red: #FF4D4D;
+            --dark-red: #CC0000;
+            --bg-color: #FFF8E7;
+            --text-color: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--dark-red);
+            font-size: 2.5rem;
+            text-shadow: 2px 2px var(--primary-yellow);
+            margin-bottom: 10px;
+        }
+
+        p.instruction {
+            font-size: 1.1rem;
+            color: #555;
+            font-style: italic;
+        }
+
+        /* Vùng chứa các hộp quà */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 1000px;
+            perspective: 1000px; /* Tạo hiệu ứng 3D cho lật thẻ */
+        }
+
+        /* Khung lật Card (Flashcard Container) */
+        .gift-card {
+            height: 350px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        /* Khi thẻ được kích hoạt lật */
+        .gift-card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* Mặt trước và mặt sau */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* MẶT TRƯỚC: Hộp quà đóng */
+        .card-front {
+            background: linear-gradient(135deg, var(--bright-red), var(--dark-red));
+            color: white;
+            border: 4px solid var(--primary-yellow);
+        }
+
+        /* Biểu tượng hộp quà bằng CSS thuần */
+        .gift-box-icon {
+            width: 100px;
+            height: 100px;
+            background-color: var(--primary-yellow);
+            position: relative;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        /* Nơ và ruy-băng trên hộp quà */
+        .gift-box-icon::before {
+            content: '';
+            position: absolute;
+            background-color: #FFF;
+            top: 0; left: 45px; width: 10px; height: 100%;
+        }
+        .gift-box-icon::after {
+            content: '';
+            position: absolute;
+            background-color: #FFF;
+            top: 45px; left: 0; width: 100%; height: 10px;
+        }
+
+        .gift-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background-color: var(--primary-yellow);
+            color: var(--dark-red);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+        }
+
+        /* MẶT SAU: Nội dung câu hỏi */
+        .card-back {
+            background-color: #FFF;
+            border: 4px solid var(--bright-red);
+            transform: rotateY(180deg);
+            justify-content: transform;
+            align-items: stretch;
+        }
+
+        .question-box {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .question-title {
+            font-weight: bold;
+            font-size: 1.05rem;
+            color: var(--dark-red);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .options-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-item {
+            padding: 8px 12px;
+            background-color: #f5f5f5;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: background-color 0.3s;
+        }
+
+        /* Khi hiện đáp án đúng */
+        .gift-card.show-answer .option-item.correct {
+            background-color: #d4edda;
+            color: #155724;
+            font-weight: bold;
+            border-left: 5px solid #28a745;
+        }
+
+        /* Các nút bấm */
+        .btn-action {
+            background-color: var(--primary-yellow);
+            color: #333;
+            border: none;
+            padding: 10px 15px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-action:hover {
+            background-color: #e6c200;
+            transform: translateY(-2px);
+        }
+
+        .btn-action:active {
+            transform: translateY(0);
+        }
+
+        .card-footer {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-back {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-back:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎁 Hộp Quà Bí Mật 🎁</h1>
+        <p class="instruction">Nhấp vào một hộp quà để mở và khám phá câu hỏi Lịch sử Tây Âu Trung đại!</p>
+    </header>
+
+    <main class="grid-container" id="gridContainer">
+        <!-- JavaScript sẽ tự động điền các hộp quà vào đây -->
+    </main>
+
+    <script>
+        // Danh sách câu hỏi theo dữ liệu yêu cầu (Đáp án đúng được đánh dấu bằng thuộc tính correct: true)
+        const quizData = [
+            {
+                id: 1,
+                question: "Hai giai cấp chính trong xã hội phong kiến Tây Âu là",
+                options: [
+                    { text: "A. địa chủ phong kiến và nông nô.", correct: false },
+                    { text: "B. chủ nô và nô lệ.", correct: false },
+                    { text: "C. lãnh chúa phong kiến và nông nô.", correct: true },
+                    { text: "D. chủ nô và quý tộc.", correct: false }
+                ]
+            },
+            {
+                id: 2,
+                question: "Ngành kinh tế chủ yếu ở trong lãnh địa phong kiến là",
+                options: [
+                    { text: "A. thủ công nghiệp.", correct: false },
+                    { text: "B. thương nghiệp.", correct: false },
+                    { text: "C. công thương nghiệp.", correct: false },
+                    { text: "D. nông nghiệp.", correct: true }
+                ]
+            },
+            {
+                id: 3,
+                question: "Cư dân sinh sống chủ yếu trong các thành thị trung đại Tây Âu là",
+                options: [
+                    { text: "A. nông dân và binh lính.", correct: false },
+                    { text: "B. thương nhân và thợ thủ công.", correct: true },
+                    { text: "C. thợ thủ công và lãnh chúa phong kiến.", correct: false },
+                    { text: "D. binh lính và nông nô.", correct: false }
+                ]
+            },
+            {
+                id: 4,
+                question: "Người đứng đầu Giáo hội Thiên Chúa giáo được gọi là gì?",
+                options: [
+                    { text: "A. Giám mục.", correct: false },
+                    { text: "B. Giáo dân.", correct: false },
+                    { text: "C. Linh mục.", correct: false },
+                    { text: "D. Giáo hoàng.", correct: true }
+                ]
+            },
+            {
+                id: 5,
+                question: "Những sản phẩm mà nông nô không tự sản xuất được trong lãnh địa phong kiến là",
+                options: [
+                    { text: "A. muối và sắt.", correct: true },
+                    { text: "B. lương thực, thực phẩm.", correct: false },
+                    { text: "C. công cụ lao động.", correct: false },
+                    { text: "D. quần áo, giày dép.", correct: false }
+                ]
+            },
+            {
+                id: 6,
+                question: "Những vùng đất đai rộng lớn dần trở thành những đơn vị hành chính - kinh tế độc lập và thuộc quyền sở hữu của lãnh chúa phong kiến Tây Âu được gọi là",
+                options: [
+                    { text: "A. lãnh địa phong kiến.", correct: true },
+                    { text: "B. đất công làng xã.", correct: false },
+                    { text: "C. điền trang, thái ấp.", correct: false },
+                    { text: "D. đồn điền.", correct: false }
+                ]
+            }
+        ];
+
+        const gridContainer = document.getElementById('gridContainer');
+
+        // Hàm tạo cấu trúc HTML cho từng thẻ
+        function createGiftCards() {
+            quizData.forEach((item) => {
+                // Tạo thẻ card chính
+                const card = document.createElement('div');
+                card.classList.add('gift-card');
+                card.setAttribute('data-id', item.id);
+
+                // Tạo chuỗi HTML cho các tùy chọn chọn lựa
+                let optionsHtml = '';
+                item.options.forEach(opt => {
+                    optionsHtml += `<li class="option-item ${opt.correct ? 'correct' : ''}">${opt.text}</li>`;
+                });
+
+                // Cấu trúc Mặt trước (Hộp quà) và Mặt sau (Câu hỏi)
+                card.innerHTML = `
+                    <!-- Mặt trước: Hộp quà đóng -->
+                    <div class="card-face card-front">
+                        <div class="gift-box-icon"></div>
+                        <div class="gift-number">Hộp quà số ${item.id}</div>
+                    </div>
+                    <!-- Mặt sau: Nội dung Flashcard -->
+                    <div class="card-face card-back">
+                        <div class="question-box">
+                            <div class="question-title">Câu ${item.id}. ${item.question}</div>
+                            <ul class="options-list">
+                                ${optionsHtml}
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn-action btn-back" onclick="backToFront(event, this)">Đóng lại</button>
+                            <button class="btn-action btn-reveal" onclick="revealAnswer(event, this)">Xem đáp án</button>
+                        </div>
+                    </div>
+                `;
+
+                // Sự kiện click vào thẻ để mở hộp quà (Chỉ lật khi chưa lật)
+                card.addEventListener('click', function(e) {
+                    if (!card.classList.contains('flipped')) {
+                        card.classList.add('flipped');
+                    }
+                });
+
+                gridContainer.appendChild(card);
+            });
+        }
+
+        // Hàm xử lý khi bấm nút "Xem đáp án"
+        function revealAnswer(event, button) {
+            event.stopPropagation(); // Ngăn sự kiện lật thẻ ngược lại ngoài ý muốn
+            const card = button.closest('.gift-card');
+            card.classList.add('show-answer');
+            button.style.display = 'none'; // Ẩn nút xem đáp án sau khi đã bấm
+        }
+
+        // Hàm xử lý khi bấm nút "Đóng lại" để úp thẻ và reset trạng thái đáp án
+        function backToFront(event, button) {
+            event.stopPropagation(); // Ngăn chặn xung đột sự kiện click
+            const card = button.closest('.gift-card');
+            card.classList.remove('flipped');
+            
+            // Chờ hiệu ứng lật hoàn tất (600ms) rồi mới reset màu đáp án để tránh lộ
+            setTimeout(() => {
+                card.classList.remove('show-answer');
+                const revealBtn = card.querySelector('.btn-reveal');
+                if (revealBtn) revealBtn.style.display = 'inline-block';
+            }, 600);
+        }
+
+        // Khởi chạy trò chơi
+        createGiftCards();
+    </script>
+</body>
+</html>
